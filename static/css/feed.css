@@ -88,6 +88,7 @@ body.feed-page {
     gap: 8px;
     min-width: 140px;
     height: 38px;
+    margin: 0;
     padding: 0 14px;
     border: 1px solid #cbd5e1;
     border-radius: 999px;
@@ -867,6 +868,133 @@ body.feed-page {
     object-fit: cover;
     border-radius: 8px;
     margin-top: 4px;
+}
+
+/* Modal Status & Staff Controls */
+.modal-token-status-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.modal-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.modal-status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.modal-status-badge.status-SUBMITTED {
+    background-color: #EA580C;
+}
+
+.modal-status-badge.status-SCHEDULED {
+    background-color: #3B82F6;
+}
+
+.modal-status-badge.status-RESOLVED {
+    background-color: #10B981;
+}
+
+.staff-status-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.staff-status-select {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 0.82rem;
+    color: #0f172a;
+    outline: none;
+    cursor: pointer;
+}
+
+.btn-save-status {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: none;
+    background: #0f172a;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.btn-save-status:hover {
+    background: #1e293b;
+}
+
+.btn-save-status:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.staff-update-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+.staff-update-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid #cbd5e1;
+    font-family: inherit;
+    font-size: 0.86rem;
+    color: #0f172a;
+    resize: vertical;
+    outline: none;
+}
+
+.staff-update-textarea:focus {
+    border-color: #0f172a;
+}
+
+.btn-post-update {
+    align-self: flex-end;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: none;
+    background: #0f172a;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.btn-post-update:hover {
+    background: #1e293b;
+}
+
+.btn-post-update:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 /* Responsive adjustments */

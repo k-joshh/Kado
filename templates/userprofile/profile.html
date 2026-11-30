@@ -106,15 +106,15 @@
                 </section>
             </aside>
 
-            <!-- Right Column: My Reports (Independently Scrollable) -->
+            <!-- shows ongoing reports for staff or user's own reports -->
             <section class="profile-col-reports">
                 <div class="page-card my-reports-panel">
                     <div class="card-header my-reports-header">
                         <div class="reports-header-title-wrap">
-                            <h3 class="card-title">My Reports</h3>
+                            <h3 class="card-title">{{ section_title }}</h3>
                             <span class="reports-counter-pill">{{ reports_count }}</span>
                         </div>
-                        {% if reports_count > 0 %}
+                        {% if not request.user.is_lgu_staff and reports_count > 0 %}
                         <a href="{% url 'submit_report' %}" class="btn-create-report">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                 <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -209,12 +209,44 @@
                                         <polyline points="10 9 9 9 8 9"></polyline>
                                     </svg>
                                 </div>
+                                {% if request.user.is_lgu_staff %}
+                                <h3>No ongoing reports</h3>
+                                <p>All submitted hazard reports have already been resolved.</p>
+                                {% else %}
                                 <h3>No reports submitted yet</h3>
                                 <p>When you report civic hazards or infrastructure issues, they will appear here so you can monitor inspections and resolution progress.</p>
                                 <a href="{% url 'submit_report' %}" class="btn-submit-first-report">Submit a Report</a>
+                                {% endif %}
                             </div>
                         {% endif %}
                     </div>
+
+                    {% if page_obj.has_other_pages %}
+                    <!-- pagination bar for moving between report pages -->
+                    <nav class="profile-pagination" aria-label="Reports pagination">
+                        {% if page_obj.has_previous %}
+                        <a href="?page={{ page_obj.previous_page_number }}" class="page-btn">Previous</a>
+                        {% else %}
+                        <span class="page-btn is-disabled">Previous</span>
+                        {% endif %}
+
+                        <div class="page-numbers">
+                            {% for num in page_obj.paginator.page_range %}
+                                {% if page_obj.number == num %}
+                                <span class="page-num is-active">{{ num }}</span>
+                                {% else %}
+                                <a href="?page={{ num }}" class="page-num">{{ num }}</a>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}" class="page-btn">Next</a>
+                        {% else %}
+                        <span class="page-btn is-disabled">Next</span>
+                        {% endif %}
+                    </nav>
+                    {% endif %}
                 </div>
             </section>
         </div>

@@ -27,14 +27,15 @@
             <nav class="map-navigation" aria-label="Main navigation">
                 <a class="active" href="{% url 'home' %}" aria-current="page">Home</a>
                 <a href="{% url 'feed' %}">Feed</a>
-                <label class="token-search">
+                <!-- pressing enter here sends the search query to the feed page -->
+                <form class="token-search" action="{% url 'feed' %}" method="get">
                     <span class="visually-hidden">Search token</span>
                     <svg aria-hidden="true" viewBox="0 0 24 24">
                         <circle cx="10.8" cy="10.8" r="6.8"></circle>
                         <path d="m16 16 4.5 4.5"></path>
                     </svg>
-                    <input type="search" placeholder="Search Token">
-                </label>
+                    <input type="search" name="q" placeholder="Search Token">
+                </form>
             </nav>
 
             <details class="profile-menu">
@@ -216,7 +217,55 @@
             </div>
         </section>
 
-        <!-- Submit Report Floating Button -->
+        <!-- shows clicked pin details on the left side -->
+        <section
+            id="pin-detail-panel"
+            class="map-flyout-panel pin-detail-panel"
+            aria-labelledby="pin-detail-title"
+            aria-hidden="true"
+        >
+            <div class="flyout-header pin-detail-flyout-header">
+                <span id="pin-detail-token" class="pin-detail-token"></span>
+                <button type="button" id="btn-close-pin-detail" class="flyout-close-btn" aria-label="Close report details">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flyout-content pin-detail-content">
+                <span id="pin-detail-status" class="pin-detail-status"></span>
+                <h2 id="pin-detail-title" class="pin-detail-title"></h2>
+
+                <div class="pin-detail-meta-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span id="pin-detail-datetime"></span>
+                </div>
+
+                <div class="pin-detail-meta-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"/>
+                        <circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    <span id="pin-detail-location"></span>
+                </div>
+
+                <div id="pin-detail-tags" class="pin-detail-tags"></div>
+
+                <div id="pin-detail-picture" class="pin-detail-picture"></div>
+
+                <p id="pin-detail-description" class="pin-detail-description"></p>
+
+                <!-- jumps to feed with this report's popup open -->
+                <a id="pin-detail-link" href="#" class="pin-detail-more-link">see more details</a>
+            </div>
+        </section>
+
+        {% if not request.user.is_lgu_staff %}
+        <!-- floating button to open submit report page (hidden for staff) -->
         <a href="{% url 'submit_report' %}" class="fab-submit-report" aria-label="Submit a Report" title="Submit a Report">
             <span class="fab-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -225,6 +274,7 @@
             </span>
             <span class="fab-label">Submit Report</span>
         </a>
+        {% endif %}
     </main>
 
     {{ reports_data|json_script:"hazard-reports-data" }}
@@ -270,28 +320,77 @@
             });
         }
 
-        function createPopupContent(report) {
-            const tagsHtml = (report.tags || []).map(t => `<span class="hazard-popup-tag">#${t}</span>`).join('');
-            const photoHtml = report.photo_url ? `<img src="${report.photo_url}" style="width:100%; max-height:120px; object-fit:cover; border-radius:8px; margin-bottom:6px;" alt="${report.title}">` : '';
+        // pin detail flyout elements
+        const pinDetailPanel = document.getElementById('pin-detail-panel');
+        const closePinDetailBtn = document.getElementById('btn-close-pin-detail');
+        const pinDetailToken = document.getElementById('pin-detail-token');
+        const pinDetailStatus = document.getElementById('pin-detail-status');
+        const pinDetailTitle = document.getElementById('pin-detail-title');
+        const pinDetailDatetime = document.getElementById('pin-detail-datetime');
+        const pinDetailLocation = document.getElementById('pin-detail-location');
+        const pinDetailTags = document.getElementById('pin-detail-tags');
+        const pinDetailPicture = document.getElementById('pin-detail-picture');
+        const pinDetailDesc = document.getElementById('pin-detail-description');
+        const pinDetailLink = document.getElementById('pin-detail-link');
 
-            return `
-                <div class="hazard-popup-card">
-                    <span class="hazard-popup-status status-${report.status}">${report.status_display}</span>
-                    ${photoHtml}
-                    <h4 class="hazard-popup-title">${report.title}</h4>
-                    <p class="hazard-popup-desc">${report.description}</p>
-                    ${tagsHtml ? `<div class="hazard-popup-tags">${tagsHtml}</div>` : ''}
-                </div>
-            `;
+        // opens the left flyout panel with the clicked pin's info
+        function openPinDetail(report) {
+            if (!pinDetailPanel || !report) return;
+
+            toggleRecentReports(false);
+            toggleFilterReports(false);
+
+            pinDetailToken.textContent = report.tracking_token || '';
+            pinDetailStatus.textContent = report.status_display || report.status;
+            pinDetailStatus.className = `pin-detail-status status-${report.status}`;
+            pinDetailTitle.textContent = report.title || '';
+            pinDetailDatetime.textContent = report.created_at || '';
+            pinDetailLocation.textContent = report.location_name || '';
+
+            const tags = report.tags || [];
+            pinDetailTags.innerHTML = tags.length
+                ? tags.map(t => `<span class="pin-detail-tag">#${t}</span>`).join('')
+                : '<span class="pin-detail-tag-empty">no tags</span>';
+
+            if (report.photo_url) {
+                pinDetailPicture.innerHTML = `<img src="${report.photo_url}" alt="${report.title}">`;
+                pinDetailPicture.style.display = 'block';
+            } else {
+                pinDetailPicture.innerHTML = '';
+                pinDetailPicture.style.display = 'none';
+            }
+
+            pinDetailDesc.textContent = report.description || '';
+            pinDetailLink.href = `{% url 'feed' %}?open=${report.id}`;
+
+            pinDetailPanel.classList.add('is-open');
+            pinDetailPanel.setAttribute('aria-hidden', 'false');
         }
 
-        // Initialize markers on map
+        // closes the pin detail flyout panel
+        function closePinDetail() {
+            if (!pinDetailPanel) return;
+            pinDetailPanel.classList.remove('is-open');
+            pinDetailPanel.setAttribute('aria-hidden', 'true');
+        }
+
+        if (closePinDetailBtn) {
+            closePinDetailBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closePinDetail();
+            });
+        }
+
+        // place pins on the map and wire them to open the left panel
         reportsData.forEach(report => {
             if (report.latitude && report.longitude) {
                 const marker = L.marker([report.latitude, report.longitude], {
                     icon: createPinIcon(report.status)
                 });
-                marker.bindPopup(createPopupContent(report));
+                marker.on('click', (e) => {
+                    L.DomEvent.stopPropagation(e);
+                    openPinDetail(report);
+                });
                 marker.addTo(map);
                 markerMap.set(report.id, { marker, report });
             }
@@ -368,6 +467,7 @@
 
             if (isOpen) {
                 toggleFilterReports(false);
+                closePinDetail();
             }
 
             recentReportsPanel.classList.toggle('is-open', isOpen);
@@ -411,6 +511,7 @@
 
             if (isOpen) {
                 toggleRecentReports(false);
+                closePinDetail();
             }
 
             filterReportsPanel.classList.toggle('is-open', isOpen);
@@ -448,6 +549,9 @@
                 if (filterReportsPanel && filterReportsPanel.classList.contains('is-open')) {
                     toggleFilterReports(false);
                 }
+                if (pinDetailPanel && pinDetailPanel.classList.contains('is-open')) {
+                    closePinDetail();
+                }
             }
         });
 
@@ -469,6 +573,15 @@
                 !filterReportsBtn.contains(e.target)
             ) {
                 toggleFilterReports(false);
+            }
+
+            if (
+                pinDetailPanel &&
+                pinDetailPanel.classList.contains('is-open') &&
+                !pinDetailPanel.contains(e.target) &&
+                !e.target.closest('.hazard-pin-container')
+            ) {
+                closePinDetail();
             }
         });
 

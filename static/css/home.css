@@ -112,6 +112,7 @@
     gap: 10px;
     min-width: 120px;
     height: 42px;
+    margin: 0;
     padding: 0 14px;
     border: 1px solid rgb(148 163 184 / 35%);
     border-radius: 999px;
@@ -751,6 +752,131 @@
     .map-flyout-panel {
         left: 80px;
     }
+}
+
+/* Pin Detail Left Flyout Panel */
+.pin-detail-flyout-header {
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.pin-detail-token {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #64748b;
+    letter-spacing: 0.02em;
+}
+
+.pin-detail-content {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.pin-detail-status {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.pin-detail-status.status-SUBMITTED {
+    background-color: #EA580C;
+}
+
+.pin-detail-status.status-SCHEDULED {
+    background-color: #3B82F6;
+}
+
+.pin-detail-status.status-RESOLVED {
+    background-color: #10B981;
+}
+
+.pin-detail-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-navy);
+    line-height: 1.25;
+}
+
+.pin-detail-meta-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: #475569;
+    line-height: 1.4;
+}
+
+.pin-detail-meta-item svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    stroke: #64748b;
+}
+
+.pin-detail-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pin-detail-tag {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 500;
+}
+
+.pin-detail-tag-empty {
+    font-size: 0.8rem;
+    color: #94a3b8;
+}
+
+.pin-detail-picture {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f1f5f9;
+}
+
+.pin-detail-picture img {
+    width: 100%;
+    max-height: 180px;
+    object-fit: cover;
+    display: block;
+}
+
+.pin-detail-description {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: #334155;
+}
+
+.pin-detail-more-link {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: 4px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--color-amber);
+    text-decoration: none;
+}
+
+.pin-detail-more-link:hover {
+    text-decoration: underline;
 }
 
 /* Floating Submit Report Action Button */

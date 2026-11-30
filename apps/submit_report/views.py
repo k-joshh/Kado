@@ -6,6 +6,7 @@ from django.http import JsonResponse
 from apps.reports.models import HazardReport, HazardReportImage, HazardTag
 
 
+# makes a unique tracking token for new reports
 def generate_unique_token():
     while True:
         token_suffix = uuid.uuid4().hex[:8].upper()
@@ -14,8 +15,15 @@ def generate_unique_token():
             return token
 
 
+# handles showing the submit report form and saving new reports (residents only)
 @login_required(login_url='login')
 def submit_report_view(request):
+    # staff cant create reports, send them back home
+    if request.user.is_lgu_staff:
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'success': False, 'error': 'Staff cannot submit reports.'}, status=403)
+        return redirect('home')
+
     if request.method == 'POST':
         title = request.POST.get('title', '').strip()
         tags_raw = request.POST.get('tags', '').strip()

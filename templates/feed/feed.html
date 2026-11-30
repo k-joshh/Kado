@@ -17,14 +17,15 @@
         <nav class="map-navigation" aria-label="Main navigation">
             <a href="{% url 'home' %}">Home</a>
             <a class="active" href="{% url 'feed' %}" aria-current="page">Feed</a>
-            <label class="token-search">
+            <!-- pressing enter refreshes the feed with the search query (token & title only) -->
+            <form class="token-search" action="{% url 'feed' %}" method="get">
                 <span class="visually-hidden">Search token</span>
                 <svg aria-hidden="true" viewBox="0 0 24 24">
                     <circle cx="10.8" cy="10.8" r="6.8"></circle>
                     <path d="m16 16 4.5 4.5"></path>
                 </svg>
-                <input type="search" id="feed-search-input" placeholder="Search Token">
-            </label>
+                <input type="search" id="feed-search-input" name="q" value="{{ search_query|default:'' }}" placeholder="Search Token">
+            </form>
         </nav>
 
         <details class="profile-menu">
@@ -185,7 +186,24 @@
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-report-title">
             <!-- Left Column: Report media & details -->
             <div class="modal-left-col">
-                <span id="modal-report-token" class="modal-token">RPT-0000-0001</span>
+                <div class="modal-token-status-block">
+                    <span id="modal-report-token" class="modal-token">RPT-0000-0001</span>
+                    <!-- shows the current status right under the report token -->
+                    <div class="modal-status-row">
+                        <span id="modal-report-status" class="modal-status-badge">Submitted</span>
+                        {% if request.user.is_lgu_staff %}
+                        <!-- lets staff change the report status directly -->
+                        <div class="staff-status-control">
+                            <select id="staff-status-select" class="staff-status-select" aria-label="Change report status">
+                                {% for val, label in status_choices %}
+                                <option value="{{ val }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="button" id="btn-save-status" class="btn-save-status">Update Status</button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
                 <h2 id="modal-report-title" class="modal-title">Report title</h2>
                 <p id="modal-report-description" class="modal-description">Description text</p>
 
@@ -274,6 +292,20 @@
                     <div id="modal-updates-list" class="modal-updates-list">
                         <!-- Loaded dynamically -->
                     </div>
+
+                    {% if request.user.is_lgu_staff %}
+                    <!-- lets staff post a comment/update below the updates list -->
+                    <form id="staff-update-form" class="staff-update-form">
+                        <textarea
+                            id="staff-update-remarks"
+                            class="staff-update-textarea"
+                            rows="3"
+                            placeholder="Write an update or action taken..."
+                            required
+                        ></textarea>
+                        <button type="submit" id="btn-post-update" class="btn-post-update">Post Update</button>
+                    </form>
+                    {% endif %}
                 </section>
             </div>
         </div>
@@ -323,6 +355,7 @@
         const modal = document.getElementById('report-modal');
         const modalCloseBtn = document.getElementById('modal-close-btn');
         const modalToken = document.getElementById('modal-report-token');
+        const modalStatus = document.getElementById('modal-report-status');
         const modalTitle = document.getElementById('modal-report-title');
         const modalDescription = document.getElementById('modal-report-description');
         const modalImgContainer = document.getElementById('modal-image-container');
@@ -336,7 +369,12 @@
         const modalUpvoteBtn = document.getElementById('modal-upvote-btn');
         const modalUpvotesCount = document.getElementById('modal-upvotes-count');
         const modalUpdatesList = document.getElementById('modal-updates-list');
+        const staffStatusSelect = document.getElementById('staff-status-select');
+        const btnSaveStatus = document.getElementById('btn-save-status');
+        const staffUpdateForm = document.getElementById('staff-update-form');
+        const staffUpdateRemarks = document.getElementById('staff-update-remarks');
 
+        // opens the report details popup for the given id
         function openModal(reportId) {
             const report = reportsMap.get(Number(reportId));
             if (!report) {
@@ -348,6 +386,15 @@
             currentModalImageIndex = 0;
 
             modalToken.textContent = report.tracking_token;
+            modalStatus.textContent = report.status_display;
+            modalStatus.className = `modal-status-badge status-${report.status}`;
+            if (staffStatusSelect) {
+                staffStatusSelect.value = report.status;
+            }
+            if (staffUpdateRemarks) {
+                staffUpdateRemarks.value = '';
+            }
+
             modalTitle.textContent = report.title;
             modalDescription.textContent = report.description;
             modalReporterName.textContent = report.reporter_name;
@@ -542,12 +589,103 @@
             }
         });
 
+        // saves the new status picked by staff
+        if (btnSaveStatus && staffStatusSelect) {
+            btnSaveStatus.addEventListener('click', async () => {
+                if (!currentModalReport) return;
+                const newStatus = staffStatusSelect.value;
+                btnSaveStatus.disabled = true;
+                try {
+                    const response = await fetch(`/feed/update-status/${currentModalReport.id}/`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrftoken,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ status: newStatus }),
+                    });
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (data.success) {
+                        currentModalReport.status = data.status;
+                        currentModalReport.status_display = data.status_display;
+                        currentModalReport.status_color = data.status_color;
+                        currentModalReport.updated_at_timestamp = data.updated_at_timestamp;
+
+                        modalStatus.textContent = data.status_display;
+                        modalStatus.className = `modal-status-badge status-${data.status}`;
+
+                        const card = document.querySelector(`.feed-report-card[data-id="${currentModalReport.id}"]`);
+                        if (card) {
+                            card.dataset.status = data.status;
+                            card.dataset.updated = data.updated_at_timestamp;
+                            const stripe = card.querySelector('.report-status-stripe');
+                            if (stripe) stripe.style.backgroundColor = data.status_color;
+                        }
+                        applyFeedCustomization();
+                    }
+                } catch (err) {
+                    console.error('Error updating status:', err);
+                } finally {
+                    btnSaveStatus.disabled = false;
+                }
+            });
+        }
+
+        // posts a staff update comment on the current report
+        if (staffUpdateForm && staffUpdateRemarks) {
+            staffUpdateForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!currentModalReport) return;
+                const remarks = staffUpdateRemarks.value.trim();
+                if (!remarks) return;
+
+                const submitBtn = document.getElementById('btn-post-update');
+                if (submitBtn) submitBtn.disabled = true;
+
+                try {
+                    const response = await fetch(`/feed/add-update/${currentModalReport.id}/`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrftoken,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ remarks }),
+                    });
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (data.success && data.update) {
+                        currentModalReport.updates = [data.update, ...(currentModalReport.updates || [])];
+                        currentModalReport.updates_count = data.updates_count;
+                        currentModalReport.updated_at_timestamp = data.updated_at_timestamp;
+                        staffUpdateRemarks.value = '';
+                        renderModalUpdates();
+
+                        const card = document.querySelector(`.feed-report-card[data-id="${currentModalReport.id}"]`);
+                        if (card) {
+                            card.dataset.updated = data.updated_at_timestamp;
+                            const updatesBtn = card.querySelector('.btn-see-updates');
+                            if (updatesBtn) {
+                                updatesBtn.textContent = `See updates (${data.updates_count})`;
+                            }
+                        }
+                        applyFeedCustomization();
+                    }
+                } catch (err) {
+                    console.error('Error posting update:', err);
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            });
+        }
+
         // Customize Feed Filter & Sorting
         const sortRadios = document.querySelectorAll('input[name="sort_order"]');
         const filterRadios = document.querySelectorAll('input[name="filter_status"]');
         const searchInput = document.getElementById('feed-search-input');
         const feedList = document.getElementById('reports-feed-list');
 
+        // filters and sorts cards on the feed (search checks token and title only)
         function applyFeedCustomization() {
             const selectedSort = document.querySelector('input[name="sort_order"]:checked')?.value || 'newest';
             const selectedFilter = document.querySelector('input[name="filter_status"]:checked')?.value || 'all';
@@ -560,10 +698,9 @@
                 const status = card.dataset.status;
                 const token = (card.dataset.token || '').toLowerCase();
                 const title = (card.dataset.title || '').toLowerCase();
-                const tags = (card.dataset.tags || '').toLowerCase();
 
                 const matchesStatus = (selectedFilter === 'all') || (status === selectedFilter);
-                const matchesSearch = !query || token.includes(query) || title.includes(query) || tags.includes(query);
+                const matchesSearch = !query || token.includes(query) || title.includes(query);
 
                 if (matchesStatus && matchesSearch) {
                     card.style.display = 'flex';
@@ -607,6 +744,13 @@
         filterRadios.forEach(radio => radio.addEventListener('change', applyFeedCustomization));
         if (searchInput) {
             searchInput.addEventListener('input', applyFeedCustomization);
+        }
+
+        // auto-opens the report popup if redirected from home map with ?open=<id>
+        const urlParams = new URLSearchParams(window.location.search);
+        const openReportId = urlParams.get('open');
+        if (openReportId) {
+            openModal(openReportId);
         }
     </script>
 </body>

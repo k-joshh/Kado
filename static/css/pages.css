@@ -868,6 +868,64 @@
     transform: translateY(-1px);
 }
 
+/* Profile Reports Pagination */
+.profile-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.page-numbers {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.page-btn,
+.page-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--color-navy);
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.page-num {
+    padding: 0 8px;
+}
+
+.page-btn:not(.is-disabled):hover,
+.page-num:not(.is-active):hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+}
+
+.page-num.is-active {
+    background: var(--color-navy);
+    border-color: var(--color-navy);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.page-btn.is-disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
 /* Responsive grid for Profile */
 @media (max-width: 960px) {
     .profile-grid-layout {
