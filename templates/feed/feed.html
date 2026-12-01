@@ -484,7 +484,6 @@
 
             let html = '';
             updates.forEach(u => {
-                const photoHtml = u.photo_url ? `<img src="${u.photo_url}" class="update-photo-thumb" alt="Update photo">` : '';
                 html += `
                     <div class="update-item">
                         <div class="update-author-row">
@@ -500,7 +499,6 @@
                             </div>
                         </div>
                         <p class="update-remarks">${u.remarks}</p>
-                        ${photoHtml}
                     </div>
                 `;
             });
@@ -516,8 +514,40 @@
             if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
         });
 
-        // Upvote Functionality
+        // updates the upvote count and active state across the card and modal
+        function applyUpvoteUI(reportId, count, upvoted) {
+            const report = reportsMap.get(reportId);
+            if (report) {
+                report.upvotes_count = count;
+                report.user_has_upvoted = upvoted;
+            }
+
+            document.querySelectorAll(`.btn-upvote[data-report-id="${reportId}"]`).forEach(btn => {
+                btn.querySelector('.upvote-count').textContent = count;
+                btn.classList.toggle('has-upvoted', upvoted);
+            });
+
+            if (currentModalReport && currentModalReport.id === reportId) {
+                modalUpvotesCount.textContent = count;
+                modalUpvoteBtn.classList.toggle('has-upvoted', upvoted);
+            }
+
+            const card = document.querySelector(`.feed-report-card[data-id="${reportId}"]`);
+            if (card) {
+                card.dataset.upvotes = count;
+            }
+        }
+
+        // toggles upvote immediately in the ui, then syncs with the server
         async function triggerUpvote(reportId) {
+            const report = reportsMap.get(reportId);
+            const prevUpvoted = report ? Boolean(report.user_has_upvoted) : false;
+            const prevCount = report ? Number(report.upvotes_count || 0) : 0;
+
+            const optimisticUpvoted = !prevUpvoted;
+            const optimisticCount = Math.max(0, prevCount + (optimisticUpvoted ? 1 : -1));
+            applyUpvoteUI(reportId, optimisticCount, optimisticUpvoted);
+
             try {
                 const response = await fetch(`/feed/upvote/${reportId}/`, {
                     method: 'POST',
@@ -526,35 +556,19 @@
                         'Content-Type': 'application/json'
                     }
                 });
-                if (!response.ok) return;
+                if (!response.ok) {
+                    applyUpvoteUI(reportId, prevCount, prevUpvoted);
+                    return;
+                }
                 const data = await response.json();
                 if (data.success) {
-                    const report = reportsMap.get(reportId);
-                    if (report) {
-                        report.upvotes_count = data.upvotes_count;
-                        report.user_has_upvoted = data.upvoted;
-                    }
-
-                    // Update all cards with this id
-                    document.querySelectorAll(`.btn-upvote[data-report-id="${reportId}"]`).forEach(btn => {
-                        btn.querySelector('.upvote-count').textContent = data.upvotes_count;
-                        btn.classList.toggle('has-upvoted', data.upvoted);
-                    });
-
-                    // Update modal if open
-                    if (currentModalReport && currentModalReport.id === reportId) {
-                        modalUpvotesCount.textContent = data.upvotes_count;
-                        modalUpvoteBtn.classList.toggle('has-upvoted', data.upvoted);
-                    }
-
-                    // Update article attribute for sorting
-                    const card = document.querySelector(`.feed-report-card[data-id="${reportId}"]`);
-                    if (card) {
-                        card.dataset.upvotes = data.upvotes_count;
-                    }
+                    applyUpvoteUI(reportId, data.upvotes_count, data.upvoted);
+                } else {
+                    applyUpvoteUI(reportId, prevCount, prevUpvoted);
                 }
             } catch (err) {
                 console.error('Error toggling upvote:', err);
+                applyUpvoteUI(reportId, prevCount, prevUpvoted);
             }
         }
 
