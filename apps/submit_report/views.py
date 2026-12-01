@@ -1,4 +1,4 @@
-import uuid
+import random
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -6,11 +6,12 @@ from django.http import JsonResponse
 from apps.reports.models import HazardReport, HazardReportImage, HazardTag
 
 
-# makes a unique tracking token for new reports
+# makes a unique tracking token in KADO-####-#### format
 def generate_unique_token():
     while True:
-        token_suffix = uuid.uuid4().hex[:8].upper()
-        token = f"RPT-{token_suffix[:4]}-{token_suffix[4:]}"
+        part1 = f"{random.randint(0, 9999):04d}"
+        part2 = f"{random.randint(0, 9999):04d}"
+        token = f"KADO-{part1}-{part2}"
         if not HazardReport.objects.filter(tracking_token=token).exists():
             return token
 

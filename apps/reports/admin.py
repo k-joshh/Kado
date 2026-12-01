@@ -27,7 +27,7 @@ class HazardReportImageAdmin(admin.ModelAdmin):
 
 @admin.register(ReportUpdate)
 class ReportUpdateAdmin(admin.ModelAdmin):
-    list_display = ('id', 'report', 'author', 'status_milestone', 'created_at')
+    list_display = ('id', 'report', 'author', 'created_at')
 
 @admin.register(ReportUpvote)
 class ReportUpvoteAdmin(admin.ModelAdmin):
