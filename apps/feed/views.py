@@ -35,8 +35,6 @@ def serialize_report(report, current_user=None):
             'author_name': author_name,
             'created_at': u.created_at.strftime('%Y/%m/%d %I:%M:%S %p'),
             'remarks': u.remarks,
-            'status_milestone': u.get_status_milestone_display() if u.status_milestone else '',
-            'photo_url': u.update_photo.url if u.update_photo else None,
         })
 
     upvotes_count = report.upvotes.count()
@@ -187,7 +185,5 @@ def add_update_view(request, report_id):
             'author_name': author_name,
             'created_at': update.created_at.strftime('%Y/%m/%d %I:%M:%S %p'),
             'remarks': update.remarks,
-            'status_milestone': '',
-            'photo_url': None,
         },
     })
