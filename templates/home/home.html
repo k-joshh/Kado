@@ -280,9 +280,15 @@
     {{ reports_data|json_script:"hazard-reports-data" }}
 
     <script>
+        // cebu city map bounds so users stay within cebu city
+        const cebuCityBounds = L.latLngBounds([10.23, 123.79], [10.46, 123.98]);
+
         // Initialize centered on Cebu City
         const map = L.map('hazard-map', {
             zoomControl: false,
+            maxBounds: cebuCityBounds,
+            maxBoundsViscosity: 1.0,
+            minZoom: 12,
         }).setView([10.3157, 123.8854], 13);
 
         // Free CARTO Voyager tiles (no API key needed)
