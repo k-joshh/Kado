@@ -42,17 +42,9 @@ class HazardReportImage(models.Model):
 
 
 class ReportUpdate(models.Model):
-    STATUS_CHOICES = [
-        ('SUBMITTED', 'Submitted'),
-        ('SCHEDULED', 'Scheduled for Inspection'),
-        ('RESOLVED', 'Resolved'),
-    ]
-
     report = models.ForeignKey(HazardReport, on_delete=models.CASCADE, related_name='updates')
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='report_updates')
     remarks = models.TextField()
-    update_photo = models.ImageField(upload_to='hazards/updates/%Y/%m/', null=True, blank=True)
-    status_milestone = models.CharField(max_length=20, choices=STATUS_CHOICES, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
