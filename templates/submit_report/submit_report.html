@@ -497,12 +497,19 @@
         let tempLng = parseFloat(inputLng.value) || null;
         let tempName = inputLocName.value || '';
 
+        // cebu city bounds so users can only pick locations inside cebu city
+        const cebuCityBounds = L.latLngBounds([10.23, 123.79], [10.46, 123.98]);
+
+        // sets up the location picker map restricted to cebu city
         function initPickerMap() {
             if (pickerMap) return;
 
             const initialCenter = tempLat && tempLng ? [tempLat, tempLng] : [10.3157, 123.8854];
             pickerMap = L.map('location-picker-map', {
                 zoomControl: true,
+                maxBounds: cebuCityBounds,
+                maxBoundsViscosity: 1.0,
+                minZoom: 12,
             }).setView(initialCenter, 14);
 
             L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_4ct8_1_ccc1ae605722d49fc0aa6655', {
@@ -516,6 +523,10 @@
 
             pickerMap.on('click', async (e) => {
                 const { lat, lng } = e.latlng;
+                if (!cebuCityBounds.contains([lat, lng])) {
+                    alert('Please select a location within Cebu City.');
+                    return;
+                }
                 setPickerMarker(lat, lng);
                 await reverseGeocode(lat, lng);
             });
